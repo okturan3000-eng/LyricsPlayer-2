@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, master ]
   pull_request:
-  workflow_dispatch:   # lets you run it manually from the Actions tab
+  workflow_dispatch:
 
 jobs:
   build:
@@ -17,8 +17,14 @@ jobs:
       - name: Find project folder
         id: find
         run: |
-          # Works whether settings.gradle.kts is in the repo root or in a subfolder (e.g. ConstellationLyrics/)
-          f=$(find . -maxdepth 2 -name settings.gradle.kts | head -n 1)
+          echo "Repo contents:"
+          find . -maxdepth 4 -not -path './.git*' -type d | head -50
+          f=$(find . -maxdepth 6 -name settings.gradle.kts -not -path '*/build/*' | head -n 1)
+          if [ -z "$f" ]; then
+            echo "::error::No settings.gradle.kts found in the repo. Make sure the project files were pushed."
+            exit 1
+          fi
+          echo "Found: $f"
           echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 17
