@@ -14,14 +14,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Find project folder
+      - name: Unzip project and find folder
         id: find
         run: |
-          echo "Repo contents:"
-          find . -maxdepth 4 -not -path './.git*' -type d | head -50
-          f=$(find . -maxdepth 6 -name settings.gradle.kts -not -path '*/build/*' | head -n 1)
+          echo "Files in repo:"
+          find . -maxdepth 3 -not -path './.git/*' -not -name '.git' | head -50
+
+          # Unzip every .zip found in the repo into ./unzipped
+          mkdir -p unzipped
+          find . -maxdepth 3 -name '*.zip' -not -path './unzipped/*' | while read -r z; do
+            echo "Unzipping $z"
+            unzip -q -o "$z" -d unzipped
+          done
+
+          f=$(find . -maxdepth 8 -name settings.gradle.kts -not -path '*/build/*' | head -n 1)
           if [ -z "$f" ]; then
-            echo "::error::No settings.gradle.kts found in the repo. Make sure the project files were pushed."
+            echo "::error::No settings.gradle.kts found, even after unzipping."
             exit 1
           fi
           echo "Found: $f"
